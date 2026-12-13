@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>平行宇宙抉擇 Parallel Universe｜每個選擇，都有一個宇宙</title>
+<meta name="description" content="輸入你的抉擇與選項，模擬每個平行宇宙未來數年的幸福、財富與健康走向，用蒙地卡羅模擬比較哪條路更值得。">
+<style>
+:root{--bg:#0e1226;--card:#171c38;--ink:#e8eaf6;--muted:#9aa3c7;--line:#2a3160;--accent:#7c8cff}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:radial-gradient(1000px 500px at 50% -100px,#232a5e,var(--bg));color:var(--ink)}
+.wrap{max-width:920px;margin:0 auto;padding:16px 14px 40px}
+header{text-align:center;padding:16px 0 4px}
+h1{margin:0;font-size:1.9rem}
+.sub{color:var(--muted);margin:6px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+h2{margin:0 0 12px;font-size:1.15rem}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{padding:11px 18px;border:0;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;background:#232a52;color:var(--ink)}
+button.primary{background:var(--accent);color:#0b0f24}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.preset[aria-pressed=true]{background:var(--accent);color:#0b0f24}
+input[type=text],select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:1rem;background:#10142e;color:var(--ink)}
+input[type=text]{width:100%}
+label{color:var(--muted);font-size:.92rem}
+.opt-row{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;margin-top:10px}
+.dot{width:14px;height:14px;border-radius:50%}
+svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:.9rem;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+.best{color:#8be89b;font-weight:800}
+.hist{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:8px}
+.hist .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.hist .bar{border-radius:4px 4px 0 0;min-height:2px}
+.hist-lab{display:flex;gap:3px;color:var(--muted);font-size:.68rem}
+.hist-lab span{flex:1;text-align:center}
+.saved-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+footer{color:var(--muted);font-size:.82rem;margin-top:22px;line-height:1.7;text-align:center}
+.metric-btn[aria-pressed=true]{background:var(--accent);color:#0b0f24}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>🌌 平行宇宙抉擇</h1>
+<p class="sub">每個選擇都分岔出一個宇宙。模擬 500 個未來，看看哪條路的你過得更好。</p>
+</header>
+
+<section class="card">
+<h2>🎬 預設情境</h2>
+<div class="row" id="presets"></div>
+</section>
+
+<section class="card">
+<h2>🤔 你的抉擇</h2>
+<label>問題<input type="text" id="inpQuestion" value="要不要辭職創業？"></label>
+<div id="optionRows"></div>
+<div class="row" style="margin-top:12px">
+<button id="btnAddOpt">＋ 新增選項</button>
+<label>模擬年數
+<select id="selYears"><option>3</option><option>5</option><option selected>10</option><option>20</option><option>30</option></select> 年</label>
+<label>蒙地卡羅次數
+<select id="selRuns"><option>200</option><option selected>500</option><option>1000</option><option>2000</option></select> 次／選項</label>
+<button id="btnRun" class="primary">🚀 展開平行宇宙</button>
+<button id="btnSave">💾 儲存情境</button>
+</div>
+<p class="sub" id="runInfo"></p>
+</section>
+
+<section class="card" id="treeSection" hidden>
+<h2>🌿 宇宙分岔樹</h2>
+<div id="treeBox"></div>
+<p class="sub">每個選項分岔為樂觀／中位／悲觀三種走向，機率與分數來自蒙地卡羅模擬分布。</p>
+</section>
+
+<section class="card" id="chartSection" hidden>
+<h2>📈 未來軌跡（平均走向）</h2>
+<div class="row" id="metricBtns">
+<button class="metric-btn" data-metric="score" aria-pressed="true">綜合分數</button>
+<button class="metric-btn" data-metric="happiness" aria-pressed="false">😊 幸福</button>
+<button class="metric-btn" data-metric="wealth" aria-pressed="false">💰 財富</button>
+<button class="metric-btn" data-metric="health" aria-pressed="false">❤️ 健康</button>
+</div>
+<div id="chartBox" style="margin-top:10px"></div>
+<div class="legend" id="chartLegend"></div>
+</section>
+
+<section class="card" id="resultSection" hidden>
+<h2>🏆 選項比較（蒙地卡羅結果）</h2>
+<div style="overflow-x:auto"><table id="resultTable"></table></div>
+<p id="verdict" style="line-height:1.8"></p>
+<h2 style="margin-top:18px">📊 結局分布（綜合分數）</h2>
+<div id="histBox"></div>
+</section>
+
+<section class="card">
+<h2>💾 已儲存的情境</h2>
+<div id="savedList"><p class="sub">尚無儲存的情境。</p></div>
+</section>
+
+<footer>
+<p>免責聲明：本網站為純娛樂的虛構模擬工具，所有機率、軌跡與分數皆由簡化的隨機模型生成，不代表真實人生的任何預測，也不構成人生、職涯、財務、投資、醫療或任何專業建議。重大決定請自行審慎評估，必要時諮詢專業人士。</p>
+</footer>
+</div>
+
+<script>
+"use strict";
+/* ---------- seeded RNG + stats helpers ---------- */
+function hashSeed(str){str=String(str);var h=2166136261>>>0;
+  for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry32(seed){var a=(typeof seed==="string"?hashSeed(seed):seed)>>>0;
+  return function(){a=(a+0x6D2B79F5)>>>0;var t=a;
+    t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);
+    return ((t^(t>>>14))>>>0)/4294967296;};}
+function clamp(v,lo,hi){return Math.min(hi,Math.max(lo,v));}
+function mean(arr){return arr.length?arr.reduce(function(a,b){return a+b;},0)/arr.length:0;}
+function stddev(arr){if(arr.length<2)return 0;var m=mean(arr);
+  return Math.sqrt(arr.reduce(function(a,b){return a+(b-m)*(b-m);},0)/(arr.length-1));}
+function percentile(sortedArr,p){
+  if(!sortedArr.length)return null;
+  var idx=clamp(p,0,1)*(sortedArr.length-1);
+  var lo=Math.floor(idx),hi=Math.ceil(idx);
+  return sortedArr[lo]+(sortedArr[hi]-sortedArr[lo])*(idx-lo);
+}
+function histogram(values,bins,lo,hi){
+  bins=bins||10;lo=lo==null?0:lo;hi=hi==null?100:hi;
+  var counts=new Array(bins).fill(0),width=(hi-lo)/bins;
+  values.forEach(function(v){
+    var i=Math.floor((clamp(v,lo,hi-1e-9)-lo)/width);
+    counts[clamp(i,0,bins-1)]++;
+  });
+  return counts.map(function(c,i){return {lo:lo+i*width,hi:lo+(i+1)*width,count:c,
+    fraction:values.length?c/values.length:0};});
+}
+/* Box-Muller normal sample */
+function gauss(rng){
+  var u=0,v=0;while(u===0)u=rng();while(v===0)v=rng();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+
+/* ---------- option model ----------
+   params per metric: {drift: expected change/yr, vol: yearly stddev}
+   plus eventChance / eventImpact for rare shocks, and start values. */
+var METRICS=["happiness","wealth","health"];
+var METRIC_LABEL={happiness:"幸福",wealth:"財富",health:"健康",score:"綜合"};
+var START={happiness:55,wealth:45,health:72};
+function paramsForRisk(risk){
+  if(risk==="conservative")return {
+    happiness:{drift:0.8,vol:2.2},wealth:{drift:1.4,vol:2.6},health:{drift:-0.2,vol:1.8},
+    eventChance:0.03,eventImpact:6};
+  if(risk==="aggressive")return {
+    happiness:{drift:1.1,vol:6.5},wealth:{drift:2.6,vol:10},health:{drift:-0.9,vol:3.6},
+    eventChance:0.12,eventImpact:16};
+  return { /* balanced */
+    happiness:{drift:1.2,vol:3.8},wealth:{drift:2.0,vol:5.2},health:{drift:-0.4,vol:2.4},
+    eventChance:0.06,eventImpact:10};
+}
+var RISK_LABEL={conservative:"🛡️ 保守穩定",balanced:"⚖️ 平衡",aggressive:"🔥 冒險高波動"};
+var COLORS=["#7c8cff","#ffb74d","#69f0ae","#ff8a80","#ea80fc","#84ffff"];
+function makeOption(name,risk,params){
+  return {name:name,risk:risk||"balanced",params:params||paramsForRisk(risk||"balanced")};
+}
+function scoreOf(state){
+  return 0.45*state.happiness+0.30*state.wealth+0.25*state.health;
+}
+/* One simulated future: yearly states incl. year 0. */
+function simulatePath(option,years,rng){
+  var state={happiness:START.happiness,wealth:START.wealth,health:START.health};
+  var path=[{year:0,happiness:state.happiness,wealth:state.wealth,health:state.health,score:scoreOf(state)}];
+  var p=option.params;
+  for(var y=1;y<=years;y++){
+    METRICS.forEach(function(m){
+      state[m]=clamp(state[m]+p[m].drift+gauss(rng)*p[m].vol,0,100);
+    });
+    if(rng()<p.eventChance){
+      var good=rng()<0.5,sign=good?1:-1;
+      var m2=METRICS[Math.floor(rng()*3)];
+      state[m2]=clamp(state[m2]+sign*p.eventImpact*(0.5+rng()),0,100);
+    }
+    /* mean reversion keeps extremes from pinning at 0/100 forever */
+    METRICS.forEach(function(m){state[m]+= (START[m]-state[m])*0.02;});
+    path.push({year:y,happiness:state.happiness,wealth:state.wealth,health:state.health,score:scoreOf(state)});
+  }
+  return path;
+}
+function monteCarlo(option,years,runs,seed){
+  years=clamp(Math.round(years)||10,1,60);
+  runs=clamp(Math.round(runs)||500,10,20000);
+  var rng=mulberry32(seed==null?"mc":seed);
+  var finals={happiness:[],wealth:[],health:[],score:[]};
+  var meanTraj=[];
+  for(var y=0;y<=years;y++)meanTraj.push({year:y,happiness:0,wealth:0,health:0,score:0});
+  var samplePaths=[];
+  for(var r=0;r<runs;r++){
+    var path=simulatePath(option,years,rng);
+    if(samplePaths.length<12)samplePaths.push(path);
+    path.forEach(function(pt,i){
+      METRICS.concat("score").forEach(function(m){meanTraj[i][m]+=pt[m]/runs;});
+    });
+    var last=path[path.length-1];
+    METRICS.concat("score").forEach(function(m){finals[m].push(last[m]);});
+  }
+  var sortedScore=finals.score.slice().sort(function(a,b){return a-b;});
+  var summary={};
+  METRICS.concat("score").forEach(function(m){
+    var sorted=finals[m].slice().sort(function(a,b){return a-b;});
+    summary[m]={mean:mean(finals[m]),std:stddev(finals[m]),
+      p10:percentile(sorted,0.10),p50:percentile(sorted,0.50),p90:percentile(sorted,0.90)};
+  });
+  return {option:option,years:years,runs:runs,finals:finals,summary:summary,
+    meanTrajectory:meanTraj,samplePaths:samplePaths,
+    successRate:finals.score.filter(function(s){return s>=60;}).length/runs,
+    regretRate:finals.score.filter(function(s){return s<45;}).length/runs,
+    histogram:histogram(finals.score,10,0,100)};
+}
+/* Compare options head-to-head with paired iterations for win rates. */
+function compareOptions(options,years,runs,seed){
+  if(!options||options.length<2)throw new Error("need at least 2 options");
+  years=clamp(Math.round(years)||10,1,60);
+  runs=clamp(Math.round(runs)||500,10,20000);
+  var baseSeed=seed==null?"compare":seed;
+  var results=options.map(function(opt,i){
+    return monteCarlo(opt,years,runs,String(baseSeed)+"-opt"+i);
+  });
+  /* paired win rate: i-th run of each option competes */
+  var wins=options.map(function(){return 0;});
+  for(var r=0;r<runs;r++){
+    var best=0;
+    for(var i=1;i<options.length;i++)
+      if(results[i].finals.score[r]>results[best].finals.score[r])best=i;
+    wins[best]++;
+  }
+  results.forEach(function(res,i){res.winRate=wins[i]/runs;});
+  var bestIdx=0;
+  results.forEach(function(res,i){
+    if(res.summary.score.mean>results[bestIdx].summary.score.mean)bestIdx=i;
+  });
+  return {results:results,bestIndex:bestIdx,years:years,runs:runs};
+}
+/* Branching tree data: root -> option -> 3 outcome branches w/ probabilities */
+function buildTree(question,options,comparison){
+  return {
+    question:question,
+    branches:options.map(function(opt,i){
+      var res=comparison?comparison.results[i]:null;
+      var outcomes=res?[
+        {label:"🌟 樂觀走向",probability:0.25,score:res.summary.score.p90},
+        {label:"🌤️ 中位走向",probability:0.50,score:res.summary.score.p50},
+        {label:"🌧️ 悲觀走向",probability:0.25,score:res.summary.score.p10}
+      ]:[];
+      return {name:opt.name,risk:opt.risk,color:COLORS[i%COLORS.length],
+        winRate:res?res.winRate:null,
+        meanScore:res?res.summary.score.mean:null,outcomes:outcomes};
+    })
+  };
+}
+/* ---------- presets & storage ---------- */
+var PRESETS=[
+ {id:"startup",title:"💼 辭職創業？",question:"要不要辭職創業？",
+  options:[makeOption("辭職創業","aggressive"),makeOption("留在公司升遷","conservative"),
+           makeOption("兼職斜槓試水溫","balanced")]},
+ {id:"abroad",title:"✈️ 出國發展？",question:"要不要出國工作生活？",
+  options:[makeOption("出國打拚","aggressive"),makeOption("留在台灣","balanced")]},
+ {id:"house",title:"🏠 買房 vs 租房",question:"現在要買房還是繼續租房投資？",
+  options:[makeOption("貸款買房","conservative"),makeOption("租房＋投資","balanced"),
+           makeOption("全押熱門資產","aggressive")]},
+ {id:"grad",title:"🎓 讀研究所？",question:"畢業後要讀研究所還是直接工作？",
+  options:[makeOption("讀研究所","conservative"),makeOption("直接工作累積經驗","balanced")]},
+ {id:"marry",title:"💍 結婚時機",question:"現在結婚，還是再等幾年？",
+  options:[makeOption("現在結婚","balanced"),makeOption("先拚事業幾年","aggressive"),
+           makeOption("享受單身","conservative")]}
+];
+var LS_KEY="parallel-universe-scenarios-v1";
+function loadScenarios(){
+  try{var raw=localStorage.getItem(LS_KEY);var arr=raw?JSON.parse(raw):[];
+    return Array.isArray(arr)?arr.filter(function(s){return s&&s.question&&Array.isArray(s.options);}):[];
+  }catch(e){return[];}
+}
+function saveScenario(scenario){
+  var all=loadScenarios();
+  scenario.savedAt=scenario.savedAt||Date.now();
+  all.unshift(scenario);
+  try{localStorage.setItem(LS_KEY,JSON.stringify(all.slice(0,30)));}catch(e){}
+  return all;
+}
+function deleteScenario(index){
+  var all=loadScenarios();all.splice(index,1);
+  try{localStorage.setItem(LS_KEY,JSON.stringify(all));}catch(e){}
+  return all;
+}
+
+/* ---------- UI ---------- */
+var $=function(id){return document.getElementById(id);};
+var currentOptions=[makeOption("辭職創業","aggressive"),makeOption("留在公司升遷","conservative"),
+                    makeOption("兼職斜槓試水溫","balanced")];
+var lastComparison=null,currentMetric="score";
+function renderOptionRows(){
+  $("optionRows").innerHTML=currentOptions.map(function(opt,i){
+    return '<div class="opt-row"><span class="dot" style="background:'+COLORS[i%COLORS.length]+'"></span>'+
+      '<input type="text" class="opt-name" data-i="'+i+'" value="'+opt.name.replace(/"/g,"&quot;")+'" aria-label="選項 '+(i+1)+'">'+
+      '<span><select class="opt-risk" data-i="'+i+'">'+
+      Object.keys(RISK_LABEL).map(function(r){
+        return '<option value="'+r+'"'+(opt.risk===r?" selected":"")+">"+RISK_LABEL[r]+"</option>";
+      }).join("")+"</select>"+
+      (currentOptions.length>2?' <button class="opt-del" data-i="'+i+'" aria-label="刪除選項">✕</button>':"")+
+      "</span></div>";
+  }).join("");
+  document.querySelectorAll(".opt-name").forEach(function(inp){
+    inp.addEventListener("input",function(){currentOptions[+inp.dataset.i].name=inp.value;});
+  });
+  document.querySelectorAll(".opt-risk").forEach(function(sel){
+    sel.addEventListener("change",function(){
+      var i=+sel.dataset.i;
+      currentOptions[i]=makeOption(currentOptions[i].name,sel.value);
+    });
+  });
+  document.querySelectorAll(".opt-del").forEach(function(b){
+    b.addEventListener("click",function(){
+      currentOptions.splice(+b.dataset.i,1);renderOptionRows();
+    });
+  });
+  $("btnAddOpt").disabled=currentOptions.length>=5;
+}
+function renderPresets(activeId){
+  $("presets").innerHTML=PRESETS.map(function(p){
+    return '<button class="preset" data-id="'+p.id+'" aria-pressed="'+(p.id===activeId)+'">'+p.title+"</button>";
+  }).join("");
+  document.querySelectorAll("#presets .preset").forEach(function(b){
+    b.addEventListener("click",function(){loadPreset(b.dataset.id);});
+  });
+}
+function loadPreset(id){
+  var p=null;PRESETS.forEach(function(x){if(x.id===id)p=x;});
+  if(!p)return;
+  $("inpQuestion").value=p.question;
+  currentOptions=p.options.map(function(o){return makeOption(o.name,o.risk);});
+  renderOptionRows();renderPresets(id);
+}
+$("btnAddOpt").addEventListener("click",function(){
+  if(currentOptions.length>=5)return;
+  currentOptions.push(makeOption("選項 "+(currentOptions.length+1),"balanced"));
+  renderOptionRows();
+});
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function renderTree(tree){
+  var W=860,rowH=64;
+  var rows=0;tree.branches.forEach(function(b){rows+=Math.max(1,b.outcomes.length);});
+  var H=Math.max(160,rows*rowH+30);
+  var rootX=30,rootY=H/2,optX=300,outX=590;
+  var svg=['<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="宇宙分岔樹">'];
+  svg.push('<circle cx="'+rootX+'" cy="'+rootY+'" r="9" fill="#fff"/>');
+  svg.push('<text x="'+(rootX+16)+'" y="'+(rootY-14)+'" fill="#e8eaf6" font-size="15" font-weight="700">'+esc(tree.question)+"</text>");
+  svg.push('<text x="'+(rootX+16)+'" y="'+(rootY+6)+'" fill="#9aa3c7" font-size="12">現在的你</text>');
+  var y=30;
+  tree.branches.forEach(function(b){
+    var n=Math.max(1,b.outcomes.length);
+    var optY=y+(n*rowH)/2-rowH/2+10;
+    svg.push('<path d="M'+rootX+" "+rootY+" C "+(rootX+120)+" "+rootY+", "+(optX-120)+" "+optY+", "+optX+" "+optY+'" fill="none" stroke="'+b.color+'" stroke-width="3" opacity="0.8"/>');
+    svg.push('<circle cx="'+optX+'" cy="'+optY+'" r="7" fill="'+b.color+'"/>');
+    svg.push('<text x="'+(optX+14)+'" y="'+(optY-4)+'" fill="#e8eaf6" font-size="15" font-weight="700">'+esc(b.name)+"</text>");
+    svg.push('<text x="'+(optX+14)+'" y="'+(optY+15)+'" fill="#9aa3c7" font-size="12">'+
+      (b.winRate!=null?"勝率 "+Math.round(b.winRate*100)+"% · 平均 "+b.meanScore.toFixed(1)+" 分":"")+"</text>");
+    b.outcomes.forEach(function(o){
+      var oy=y+10;
+      svg.push('<path d="M'+optX+" "+optY+" C "+(optX+110)+" "+optY+", "+(outX-110)+" "+oy+", "+outX+" "+oy+'" fill="none" stroke="'+b.color+'" stroke-width="'+(1+o.probability*5)+'" opacity="0.55"/>');
+      svg.push('<circle cx="'+outX+'" cy="'+oy+'" r="5" fill="'+b.color+'"/>');
+      svg.push('<text x="'+(outX+12)+'" y="'+(oy+4)+'" fill="#e8eaf6" font-size="13">'+o.label+
+        "（"+Math.round(o.probability*100)+"%）→ "+o.score.toFixed(1)+" 分</text>");
+      y+=rowH;
+    });
+    if(!b.outcomes.length)y+=rowH;
+  });
+  svg.push("</svg>");
+  $("treeBox").innerHTML=svg.join("");
+}
+function renderChart(){
+  if(!lastComparison)return;
+  var W=860,H=320,padL=44,padR=16,padT=14,padB=34;
+  var years=lastComparison.years;
+  function X(yr){return padL+(W-padL-padR)*(yr/years);}
+  function Y(v){return padT+(H-padT-padB)*(1-clamp(v,0,100)/100);}
+  var svg=['<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="未來軌跡圖">'];
+  [0,25,50,75,100].forEach(function(v){
+    svg.push('<line x1="'+padL+'" y1="'+Y(v)+'" x2="'+(W-padR)+'" y2="'+Y(v)+'" stroke="#2a3160"/>');
+    svg.push('<text x="'+(padL-8)+'" y="'+(Y(v)+4)+'" fill="#9aa3c7" font-size="12" text-anchor="end">'+v+"</text>");
+  });
+  [0,Math.round(years/2),years].forEach(function(yr){
+    svg.push('<text x="'+X(yr)+'" y="'+(H-10)+'" fill="#9aa3c7" font-size="12" text-anchor="middle">第 '+yr+" 年</text>");
+  });
+  lastComparison.results.forEach(function(res,i){
+    var color=COLORS[i%COLORS.length];
+    /* faint sample paths */
+    res.samplePaths.slice(0,6).forEach(function(path){
+      svg.push('<polyline fill="none" stroke="'+color+'" stroke-width="1" opacity="0.18" points="'+
+        path.map(function(pt){return X(pt.year).toFixed(1)+","+Y(pt[currentMetric]).toFixed(1);}).join(" ")+'"/>');
+    });
+    svg.push('<polyline fill="none" stroke="'+color+'" stroke-width="3" points="'+
+      res.meanTrajectory.map(function(pt){return X(pt.year).toFixed(1)+","+Y(pt[currentMetric]).toFixed(1);}).join(" ")+'"/>');
+    var last=res.meanTrajectory[res.meanTrajectory.length-1];
+    svg.push('<circle cx="'+X(years)+'" cy="'+Y(last[currentMetric])+'" r="5" fill="'+color+'"/>');
+  });
+  svg.push("</svg>");
+  $("chartBox").innerHTML=svg.join("");
+  $("chartLegend").innerHTML=lastComparison.results.map(function(res,i){
+    return "<span><i style=\"background:"+COLORS[i%COLORS.length]+'\"></i>'+esc(res.option.name)+
+      "（"+METRIC_LABEL[currentMetric]+"平均 "+res.summary[currentMetric].mean.toFixed(1)+"）</span>";
+  }).join("");
+}
+function renderResults(){
+  var c=lastComparison;
+  var head="<tr><th>選項</th><th>平均分</th><th>中位數</th><th>P10</th><th>P90</th><th>波動 σ</th><th>成功率≥60</th><th>後悔率&lt;45</th><th>勝率</th></tr>";
+  var rows=c.results.map(function(res,i){
+    var s=res.summary.score;
+    return "<tr"+(i===c.bestIndex?' class="best"':"")+"><td>"+(i===c.bestIndex?"🏆 ":"")+
+      '<span class="dot" style="display:inline-block;background:'+COLORS[i%COLORS.length]+'"></span> '+esc(res.option.name)+"</td>"+
+      "<td>"+s.mean.toFixed(1)+"</td><td>"+s.p50.toFixed(1)+"</td><td>"+s.p10.toFixed(1)+"</td><td>"+s.p90.toFixed(1)+"</td>"+
+      "<td>"+s.std.toFixed(1)+"</td><td>"+Math.round(res.successRate*100)+"%</td>"+
+      "<td>"+Math.round(res.regretRate*100)+"%</td><td>"+Math.round(res.winRate*100)+"%</td></tr>";
+  }).join("");
+  $("resultTable").innerHTML=head+rows;
+  var best=c.results[c.bestIndex];
+  $("verdict").textContent="🌌 在 "+c.runs+" 個平行宇宙裡，「"+best.option.name+"」的平均結局最好（"+
+    best.summary.score.mean.toFixed(1)+" 分，勝率 "+Math.round(best.winRate*100)+"%）。"+
+    "但請記住：你只能活在其中一個宇宙——波動與後悔率同樣重要。";
+  /* histograms */
+  $("histBox").innerHTML=c.results.map(function(res,i){
+    var max=Math.max.apply(null,res.histogram.map(function(h){return h.count;}));
+    return "<p style=\"margin:14px 0 0\"><b>"+esc(res.option.name)+"</b></p>"+
+      '<div class="hist">'+res.histogram.map(function(h){
+        return '<div class="col"><div class="bar" style="height:'+(max?h.count/max*100:0)+'%;background:'+COLORS[i%COLORS.length]+'"></div></div>';
+      }).join("")+"</div>"+
+      '<div class="hist-lab">'+res.histogram.map(function(h){return "<span>"+h.lo+"</span>";}).join("")+"</div>";
+  }).join("");
+}
+function runSimulation(seed){
+  var options=currentOptions.filter(function(o){return o.name.trim();});
+  if(options.length<2){$("runInfo").textContent="請至少填寫兩個選項。";return null;}
+  var years=+$("selYears").value,runs=+$("selRuns").value;
+  lastComparison=compareOptions(options,years,runs,seed==null?("run-"+Date.now()):seed);
+  $("treeSection").hidden=false;$("chartSection").hidden=false;$("resultSection").hidden=false;
+  renderTree(buildTree($("inpQuestion").value,options,lastComparison));
+  renderChart();renderResults();
+  $("runInfo").textContent="已模擬 "+options.length+" 個選項 × "+runs+" 個平行宇宙 × "+years+" 年。";
+  return lastComparison;
+}
+$("btnRun").addEventListener("click",function(){runSimulation();});
+document.querySelectorAll("#metricBtns .metric-btn").forEach(function(b){
+  b.addEventListener("click",function(){
+    currentMetric=b.dataset.metric;
+    document.querySelectorAll("#metricBtns .metric-btn").forEach(function(x){
+      x.setAttribute("aria-pressed",x===b?"true":"false");
+    });
+    renderChart();
+  });
+});
+function renderSaved(){
+  var all=loadScenarios();
+  $("savedList").innerHTML=all.length?all.map(function(s,i){
+    return '<div class="saved-item"><span><b>'+esc(s.question)+"</b><br><small style=\"color:var(--muted)\">"+
+      s.options.map(function(o){return esc(o.name);}).join(" vs ")+" · "+new Date(s.savedAt).toLocaleDateString()+"</small></span>"+
+      '<span><button class="saved-load" data-i="'+i+'">載入</button> <button class="saved-del" data-i="'+i+'">刪除</button></span></div>';
+  }).join(""):'<p class="sub">尚無儲存的情境。</p>';
+  document.querySelectorAll(".saved-load").forEach(function(b){
+    b.addEventListener("click",function(){
+      var s=loadScenarios()[+b.dataset.i];if(!s)return;
+      $("inpQuestion").value=s.question;
+      currentOptions=s.options.map(function(o){return makeOption(o.name,o.risk);});
+      if(s.years)$("selYears").value=String(s.years);
+      renderOptionRows();runSimulation();
+    });
+  });
+  document.querySelectorAll(".saved-del").forEach(function(b){
+    b.addEventListener("click",function(){deleteScenario(+b.dataset.i);renderSaved();});
+  });
+}
+$("btnSave").addEventListener("click",function(){
+  var options=currentOptions.filter(function(o){return o.name.trim();});
+  if(options.length<2){$("runInfo").textContent="請至少填寫兩個選項再儲存。";return;}
+  saveScenario({question:$("inpQuestion").value,years:+$("selYears").value,
+    options:options.map(function(o){return {name:o.name,risk:o.risk};})});
+  renderSaved();
+  $("runInfo").textContent="💾 情境已儲存到瀏覽器。";
+});
+renderPresets("startup");renderOptionRows();renderSaved();
+
+window.__app={mulberry32:mulberry32,hashSeed:hashSeed,mean:mean,stddev:stddev,
+  percentile:percentile,histogram:histogram,gauss:gauss,paramsForRisk:paramsForRisk,
+  makeOption:makeOption,scoreOf:scoreOf,simulatePath:simulatePath,monteCarlo:monteCarlo,
+  compareOptions:compareOptions,buildTree:buildTree,PRESETS:PRESETS,COLORS:COLORS,
+  START:START,METRICS:METRICS,loadScenarios:loadScenarios,saveScenario:saveScenario,
+  deleteScenario:deleteScenario,runSimulation:runSimulation,loadPreset:loadPreset,
+  getOptions:function(){return currentOptions;},
+  getComparison:function(){return lastComparison;}};
+</script>
+</body>
+</html>
